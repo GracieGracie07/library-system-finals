@@ -1,0 +1,204 @@
+/* css/style.css — Library background + card styles (shared) */
+
+:root{
+  --wood: #6b4f3a;
+  --paper: #fffaf0;
+  --leaf: #2e7d5e;
+  --accent: #b27b45;
+  --glass: rgba(255,250,245,0.94);
+  --overlay: rgba(8,8,8,0.30);
+  --radius: 12px;
+  --muted: #5b6064;
+}
+
+html,body {
+  height: 100%;
+  margin: 0;
+  font-family: "Georgia", "Times New Roman", serif;
+  /* If you copied bookshelf.jpg into your project use ../images/bookshelf.jpg instead */
+  background: url("../images/bookshelf.jpg")  no-repeat center center fixed;
+  background-size: cover;
+  color: #1b1b1b;
+}
+
+/* overlay to improve readability on top of the bookshelf */
+.page-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  z-index: 0;
+}
+
+/* Top nav */
+nav.site-nav {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 48px);
+  max-width: 1100px;
+  z-index: 6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 18px;
+  background: linear-gradient(180deg, rgba(255,250,245,0.95), rgba(255,250,240,0.90));
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+  backdrop-filter: blur(4px);
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial;
+}
+
+nav.site-nav .brand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color: var(--wood);
+  font-weight:700;
+  font-size:1.1rem;
+}
+nav.site-nav .links a {
+  color: #2b2b2b;
+  text-decoration: none;
+  margin-left: 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-weight:600;
+}
+nav.site-nav .links a:hover {
+  background: rgba(46,125,94,0.06);
+  color: var(--leaf);
+  transform: translateY(-2px);
+}
+
+/* Card / login/register */
+.card, .login-box, .register-box {
+  z-index: 4;
+  background: var(--glass);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.20);
+  max-width: 480px;
+  width: calc(100% - 40px);
+  margin: 24px auto;
+  border-left: 6px solid rgba(46,125,94,0.06);
+  backdrop-filter: blur(4px);
+}
+
+/* Center wrapper to place the card at center of viewport */
+.center-wrapper {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  width: 100%;
+  display:flex;
+  justify-content:center;
+  z-index: 4;
+}
+
+/* Form elements */
+input[type="text"], input[type="email"], input[type="password"], textarea {
+  width:100%;
+  padding:10px 12px;
+  margin-top:8px;
+  border-radius:8px;
+  border:1px solid rgba(27,27,27,0.06);
+  background: rgba(255,255,255,0.98);
+  box-sizing:border-box;
+  font-size:1rem;
+  color: #222;
+}
+
+/* Button */
+.btn {
+  display:inline-block;
+  padding:12px 16px;
+  border-radius:10px;
+  background: linear-gradient(90deg,#9fbf8f,#6fa06f);
+  color:white;
+  border: 0;
+  font-weight: 700;
+  cursor:pointer;
+  width: 100%;
+  margin-top: 12px;
+  box-shadow: 0 10px 30px rgba(46,125,94,0.12);
+}
+.welcome-box {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 40px 50px;
+  background: rgba(255, 255, 255, 0.92); 
+  border-radius: 14px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(3px);
+  text-align: center;
+}
+
+/* Bigger, elegant welcome title */
+.welcome-title {
+  font-size: 42px;
+  font-family: "Georgia", "Times New Roman", serif;
+  font-weight: bold;
+  color: #3e2f1c;
+  margin-bottom: 18px;
+}
+
+
+.btn:hover { transform: translateY(-3px); }
+
+/* Small links */
+.small-links { text-align:center; margin-top:10px; color:var(--muted); }
+
+/* Welcome heading on home */
+#welcomeUser {
+  font-family: Georgia, serif;
+  color: var(--wood);
+  margin: 8px 0 6px 0;
+}
+
+/* Responsive */
+@media (max-width:600px) {
+  nav.site-nav { left: 12px; transform: none; width: calc(100% - 24px); }
+  .card { padding: 18px; }
+  .center-wrapper { transform: translate(-50%,-40%); }
+}
+/* NAV FIX: keep .btn in nav compact and inline so nav layout doesn't break */
+.site-nav .links .btn,
+.site-nav .links a.btn {
+  display: inline-block !important;
+  width: auto !important;
+  padding: 6px 10px !important;
+  margin: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+  vertical-align: middle !important;
+  text-align: center !important;
+  line-height: normal !important;
+}
+
+/* make sure normal nav anchors still look like nav items */
+.site-nav .links a {
+  padding: 6px 10px;
+  margin-left: 8px;
+}
+.add-book-bar {
+  background: #74a46d;
+  padding: 12px;
+  text-align: center;
+  border-radius: 6px;
+  margin-top: 15px;
+}
+
+.add-book-bar a {
+  color: white;
+  font-weight: bold;
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.add-book-bar:hover {
+  background: #679861;
+}

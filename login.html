@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Login - Library System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="page-overlay" aria-hidden="true"></div>
+
+  <nav class="site-nav" role="navigation" aria-label="Main nav">
+    <div class="brand"><span style="width:10px;height:10px;border-radius:50%;background:#6b4f3a;display:inline-block;margin-right:8px"></span>Library System</div>
+    <div class="links">
+      <a href="home.html">Home</a>
+      <a href="register.html">Register</a>
+    </div>
+  </nav>
+
+  <div class="center-wrapper">
+    <div class="login-box card" role="main" aria-labelledby="loginHeading">
+      <h2 id="loginHeading">Login</h2>
+
+      <form id="loginForm" autocomplete="off">
+        <label for="email" style="display:none">Email</label>
+        <input id="email" type="email" placeholder="Email" required>
+
+        <label for="password" style="display:none">Password</label>
+        <input id="password" type="password" placeholder="Password" required minlength="6">
+
+        <button type="submit" class="btn">Login</button>
+      </form>
+
+      <div class="small-links">
+        Don’t have an account? <a href="register.html">Register</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // tiny auth helpers (local-only; duplicates auth.js behavior)
+  const USERS_KEY = 'library_users_v1';
+  function readUsers(){ try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); } catch { return []; } }
+  function writeUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+  async function sha256Hex(str){
+    const data = new TextEncoder().encode(str);
+    const h = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('email').value.toLowerCase().trim();
+    const password = document.getElementById('password').value;
+    if (!email || !password) { alert('Please enter email and password.'); return; }
+    const users = readUsers();
+    const hashed = await sha256Hex(password);
+    const user = users.find(u => u.email === email && u.passwordHash === hashed);
+    if (!user) { alert('Invalid email or password.'); return; }
+    localStorage.setItem('library_logged_in_user', JSON.stringify(user));
+    // redirect to home page
+    window.location.href = 'home.html';
+  });
+  </script>
+</body>
+</html>

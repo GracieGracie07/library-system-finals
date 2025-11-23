@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Add Book - Library System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Keep the page consistent with site theme */
+    /* ensure overlay is behind the content card and nav */
+    .page-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 1;           /* low: behind nav and form */
+    }
+
+    nav.site-nav {
+      position: relative;
+      z-index: 6;           /* above overlay */
+    }
+
+    .container {
+      position: relative;   /* create new stacking context */
+      z-index: 8;           /* above overlay and nav if needed */
+      max-width: 640px;
+      margin: 90px auto;
+      background: rgba(255,255,255,0.96);
+      padding: 26px;
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.22);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+    }
+
+    h2 { margin-top: 0; font-family: "Georgia", serif; color: #3b2f2f; }
+    label { display:block; margin:10px 0 6px; font-weight:600; color:#333; }
+    input[type="text"], input[type="number"], input[type="date"]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid rgba(0,0,0,0.08);
+      box-sizing:border-box;
+      font-size:1rem;
+      background: #fff;
+    }
+
+    .row { display:flex; gap:12px; }
+    .col { flex:1; }
+
+    .btn-row { display:flex; gap:10px; margin-top:16px; justify-content:flex-end; }
+    .btn { background: linear-gradient(90deg,#9fbf8f,#6fa06f); color:white; border:0; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; }
+    .btn-ghost { background:transparent; border:1px solid rgba(0,0,0,0.06); padding:10px 14px; border-radius:8px; cursor:pointer; }
+
+    .notice { color:#666; font-size:0.95rem; margin-top:8px; }
+
+    /* small responsive tweak */
+    @media (max-width:640px) {
+      .row { flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+  <!-- overlay now sits behind form (z-index controlled in CSS above) -->
+  <div class="page-overlay" aria-hidden="true"></div>
+
+  <nav class="site-nav" role="navigation" aria-label="Main nav" style="z-index:6;">
+    <div class="brand" aria-hidden="true"><span style="width:10px;height:10px;border-radius:50%;background:#6b4f3a;display:inline-block;margin-right:8px"></span>Library System</div>
+    <div class="links">
+      <a href="home.html">Home</a>
+      <a href="students.html">Students</a>
+      <a href="books.html">Books</a>
+      <a href="#" id="logoutBtn">Logout</a>
+    </div>
+  </nav>
+
+  <main class="container" role="main" aria-labelledby="addTitle">
+    <h2 id="addTitle">Add Book</h2>
+
+    <form id="addBookForm" autocomplete="off">
+      <label for="title">Book Title</label>
+      <input id="title" name="title" type="text" placeholder="e.g. The Alchemist" required>
+
+      <label for="author">Author</label>
+      <input id="author" name="author" type="text" placeholder="Author name" required>
+
+      <div class="row">
+        <div class="col">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min="1" value="1" required>
+        </div>
+        <div class="col">
+          <label for="isbn">ISBN (optional)</label>
+          <input id="isbn" name="isbn" type="text" placeholder="Leave empty for auto-generated">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-ghost" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn">Save Book</button>
+      </div>
+
+      <div class="notice">When you save, the book will be added to the list and you will be returned to Books.</div>
+    </form>
+  </main>
+
+<script>
+/* add_book.html - fixed stacking so inputs are clickable */
+const BOOKS_KEY = 'library_books';
+
+function readBooks(){
+  try { return JSON.parse(localStorage.getItem(BOOKS_KEY) || '[]'); }
+  catch (e) { return []; }
+}
+function writeBooks(list){
+  localStorage.setItem(BOOKS_KEY, JSON.stringify(list));
+}
+function genIsbn(){
+  return 'ISBN' + Date.now().toString().slice(-6);
+}
+
+document.getElementById('addBookForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+
+  const title = document.getElementById('title').value.trim();
+  const author = document.getElementById('author').value.trim();
+  const qty = parseInt(document.getElementById('quantity').value) || 0;
+  let isbn = document.getElementById('isbn').value.trim();
+
+  if (!title || !author || qty <= 0) {
+    alert('Please enter title, author and a positive quantity.');
+    return;
+  }
+
+  if (!isbn) isbn = genIsbn();
+
+  const list = readBooks();
+  list.push({
+    isbn,
+    title,
+    author,
+    available: qty
+  });
+  writeBooks(list);
+
+  window.location.href = 'books.html';
+});
+
+document.getElementById('cancelBtn').addEventListener('click', () => {
+  window.location.href = 'books.html';
+});
+
+document.getElementById('logoutBtn')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  localStorage.removeItem('library_logged_in_user');
+  window.location.href = 'home.html';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+ <title>Library System</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:system-ui;padding:18px;background:#f4f6fb}
+    .card{background:#fff;padding:14px;border-radius:10px;max-width:900px;margin:12px auto;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    h1{margin:0 0 12px}
+    form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    input{padding:8px;border-radius:6px;border:1px solid #ddd;min-width:140px}
+    button{padding:8px 10px;border:0;border-radius:6px;background:#2b79ff;color:#fff;cursor:pointer}
+    .book{display:flex;justify-content:space-between;align-items:center;border:1px solid #eee;padding:10px;border-radius:8px;margin-bottom:8px}
+    .meta{max-width:68%}
+    .small{color:#666;font-size:.9rem;margin-top:6px}
+    .actions button{margin-left:6px;padding:6px 8px;border-radius:6px;border:0;cursor:pointer}
+    .controls {display:flex;gap:8px;align-items:center;margin-bottom:12px}
+    .search {flex:1;padding:8px;border-radius:6px;border:1px solid #ddd}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Library System</h1>
+
+    <form id="form">    
+      <input name="title" placeholder="Title" required />
+      <input name="author" placeholder="Author" required />
+      <input name="isbn" placeholder="ISBN" />
+      <input name="year" placeholder="Year" type="number" />
+      <button type="submit">Add Book</button>
+    </form>
+
+    <div class="controls">
+      <input id="search" class="search" placeholder="Search by title, author, ISBN..." />
+      <button id="importSample" type="button">Import Sample Data</button>
+      <button id="clearAll" type="button">Clear All</button>
+    </div>
+
+    <div id="list">
+      <!-- books appear here -->
+    </div>
+  </div>
+
+<script>
+/* Simple Library - localStorage version */
+const LS_KEY = 'simple_library_books_v1';
+
+function readBooks() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }
+  catch (e) { return []; }
+}
+function writeBooks(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+function id(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function escape(s){ if(!s && s !== 0) return ''; return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+
+function sampleData() {
+  return [
+    { id: id(), title: 'The Hobbit', author: 'J.R.R. Tolkien', isbn: '978-0261102217', year: 1937, status: 'available', borrower: null },
+    { id: id(), title: '1984', author: 'George Orwell', isbn: '978-0451524935', year: 1949, status: 'available', borrower: null },
+    { id: id(), title: 'Clean Code', author: 'Robert C. Martin', isbn: '978-0132350884', year: 2008, status: 'available', borrower: null }
+  ];
+}
+
+function render(filterText = '') {
+  const list = document.getElementById('list');
+  const q = (filterText || '').trim().toLowerCase();
+  const books = readBooks();
+  if(books.length === 0){ list.innerHTML = '<div class="small">No books yet.</div>'; return; }
+  const show = books.slice().reverse().filter(b => {
+    if(!q) return true;
+    return (b.title||'').toLowerCase().includes(q) ||
+           (b.author||'').toLowerCase().includes(q) ||
+           (b.isbn||'').toLowerCase().includes(q);
+  });
+  if(show.length === 0){ list.innerHTML = '<div class="small">No books match your search.</div>'; return; }
+  list.innerHTML = '';
+  show.forEach(b=>{
+    const el = document.createElement('div');
+    el.className = 'book';
+    el.innerHTML = `
+      <div class="meta">
+        <strong>${escape(b.title)}</strong> — ${escape(b.author)}
+        <div class="small">ISBN: ${escape(b.isbn||'')} • Year: ${escape(b.year||'')}</div>
+        ${b.status === 'borrowed' ? `<div class="small">Borrower: ${escape(b.borrower||'')}</div>` : ''}
+      </div>
+      <div class="actions">
+        <button data-action="edit" data-id="${b.id}">Edit</button>
+        <button data-action="delete" data-id="${b.id}">Delete</button>
+        ${b.status === 'available'
+          ? `<button data-action="borrow" data-id="${b.id}">Borrow</button>`
+          : `<button data-action="return" data-id="${b.id}">Return</button>`}
+      </div>
+    `;
+    list.appendChild(el);
+  });
+}
+
+document.getElementById('form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const book = {
+    id: id(),
+    title: fd.get('title').trim(),
+    author: fd.get('author').trim(),
+    isbn: fd.get('isbn').trim() || null,
+    year: fd.get('year') ? Number(fd.get('year')) : null,
+    status: 'available',
+    borrower: null
+  };
+  const arr = readBooks();
+  arr.push(book);
+  writeBooks(arr);
+  e.target.reset();
+  render(document.getElementById('search').value);
+});
+
+document.getElementById('list').addEventListener('click', async (ev)=>{
+  const btn = ev.target.closest('button');
+  if(!btn) return;
+  const idv = btn.dataset.id;
+  const action = btn.dataset.action;
+  let arr = readBooks();
+  const idx = arr.findIndex(x=>x.id===idv);
+  if(idx === -1) return;
+
+  if(action === 'delete'){
+    if(!confirm('Delete this book?')) return;
+    arr.splice(idx,1);
+    writeBooks(arr);
+    render(document.getElementById('search').value);
+  } else if(action === 'borrow'){
+    const name = prompt('Borrower name:');
+    if(!name) return;
+    arr[idx].status = 'borrowed';
+    arr[idx].borrower = name;
+    writeBooks(arr);
+    render(document.getElementById('search').value);
+  } else if(action === 'return'){
+    arr[idx].status = 'available';
+    arr[idx].borrower = null;
+    writeBooks(arr);
+    render(document.getElementById('search').value);
+  } else if(action === 'edit'){
+    const b = arr[idx];
+    const title = prompt('Title', b.title);
+    const author = prompt('Author', b.author);
+    const isbn = prompt('ISBN', b.isbn || '');
+    const year = prompt('Year', b.year || '');
+    if(!title || !author) return;
+    b.title = title;
+    b.author = author;
+    b.isbn = isbn || null;
+    b.year = year ? Number(year) : null;
+    writeBooks(arr);
+    render(document.getElementById('search').value);
+  }
+});
+
+document.getElementById('search').addEventListener('input', (e)=>{
+  render(e.target.value);
+});
+
+document.getElementById('importSample').addEventListener('click', ()=>{
+  const arr = readBooks();
+  const added = sampleData().filter(s => !arr.some(a => a.title === s.title && a.author === s.author));
+  writeBooks(arr.concat(added));
+  render(document.getElementById('search').value);
+});
+
+document.getElementById('clearAll').addEventListener('click', ()=>{
+  if(!confirm('Clear all books from local storage?')) return;
+  localStorage.removeItem(LS_KEY);
+  render();
+});
+
+// initial render
+render();
+</script>
+</body>
+</html>

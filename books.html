@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Books - Library System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* page-specific styles */
+    .add-book-full {
+      display: block;
+      background: #74a46d;
+      padding: 12px;
+      text-align: center;
+      border-radius: 6px;
+      margin-top: 15px;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.05);
+    }
+    .add-book-full:hover { background: #679861; }
+
+    table thead th { font-weight:700; }
+    table tbody tr:hover { background: rgba(0,0,0,0.02); }
+
+    .row-actions { display:flex; gap:8px; justify-content:flex-end; }
+    .action-btn { padding:6px 8px; border-radius:6px; border:0; cursor:pointer; font-weight:600; }
+    .action-edit { background:#fff4dc; border:1px solid #f0d9b5; color:#6b4a1f; }
+    .action-delete { background:#ffdede; border:1px solid #ffbdbd; color:#6b1b1b; }
+    .action-borrow { background:#e5f6e9; border:1px solid #cfe8d0; color:#165b2a; }
+
+    /* modal styles */
+    .modal-backdrop { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9999; background:rgba(0,0,0,0.4); }
+    .modal { background: rgba(255,255,255,0.98); padding:18px; border-radius:12px; width:720px; max-width:94%; box-shadow:0 12px 36px rgba(0,0,0,0.3); max-height:86vh; overflow:auto; }
+    .modal h3 { margin-top:0; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .full { grid-column: 1 / -1; }
+    .form-row { margin-bottom:8px; }
+    input[type="text"], input[type="number"], select, input[type="date"] { width:100%; padding:8px; border-radius:8px; border:1px solid rgba(0,0,0,0.08); box-sizing:border-box; }
+
+    .btn { background: linear-gradient(90deg,#9fbf8f,#6fa06f); color:white; border:0; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; }
+    .btn-ghost { background:transparent; border:1px solid rgba(0,0,0,0.06); padding:10px 14px; border-radius:8px; cursor:pointer; }
+
+    .small { font-size:0.9rem; color:#666; }
+  </style>
+</head>
+<body>
+  <div class="page-overlay" aria-hidden="true"></div>
+
+  <nav class="site-nav" role="navigation" aria-label="Main nav">
+    <div class="brand"><span style="width:10px;height:10px;border-radius:50%;background:#6b4f3a;display:inline-block;margin-right:8px"></span>Library System</div>
+    <div class="links">
+      <a href="home.html">Home</a>
+      <a href="students.html">Students</a>
+      <a href="add_book.html">Add Book</a>
+      <a href="#" id="logoutBtn">Logout</a>
+    </div>
+  </nav>
+
+  <main class="card" role="main" style="margin-top:110px; max-width:1100px;">
+    <h2>Books</h2>
+    <p class="intro">Manage book inventory, copies, and categories. Use Edit / Delete / Borrow actions below.</p>
+
+    <!-- centered green bar -->
+    <a class="add-book-full" href="add_book.html">Add Book</a>
+
+    <div style="overflow:auto;margin-top:18px;">
+      <table style="width:100%;border-collapse:collapse;margin-top:12px;">
+        <thead>
+          <tr style="text-align:left;border-bottom:1px solid rgba(0,0,0,0.08);">
+            <th style="padding:8px">ISBN</th>
+            <th style="padding:8px">Title</th>
+            <th style="padding:8px">Author</th>
+            <th style="padding:8px;width:120px">Available</th>
+            <th style="padding:8px;text-align:right;width:200px">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="bookTable"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- EDIT modal -->
+  <div id="editModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="editTitle">
+      <h3 id="editTitle">Edit Book</h3>
+      <div class="grid">
+        <div class="form-row full"><label>ISBN (readonly)</label><input id="e_isbn" type="text" readonly></div>
+        <div class="form-row"><label>Title</label><input id="e_title" type="text"></div>
+        <div class="form-row"><label>Author</label><input id="e_author" type="text"></div>
+        <div class="form-row"><label>Available Quantity</label><input id="e_available" type="number" min="0"></div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px;">
+        <button id="e_cancel" class="btn-ghost">Cancel</button>
+        <button id="e_save" class="btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BORROW modal -->
+  <div id="borrowModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="borrowTitle">
+      <h3 id="borrowTitle">Borrow Book</h3>
+      <div class="grid">
+        <div class="form-row full"><label>Book</label><input id="b_book" type="text" readonly></div>
+        <div class="form-row"><label>Student</label>
+          <select id="b_student">
+            <!-- filled dynamically -->
+          </select>
+        </div>
+        <div class="form-row"><label>Borrowed At</label><input id="b_borrowedAt" type="date"></div>
+        <div class="form-row"><label>Expected Return (optional)</label><input id="b_returnedAt" type="date"></div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px;">
+        <button id="b_cancel" class="btn-ghost">Cancel</button>
+        <button id="b_save" class="btn">Borrow</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Enhanced books.html with Edit/Delete/Borrow
+  - Books stored in localStorage key: library_books
+  - Students stored in localStorage key: library_students_v1
+  - Borrowing decreases book.available and pushes a borrowed record to the student object
+*/
+
+const BOOKS_KEY = 'library_books';
+const STUDENTS_KEY = 'library_students_v1';
+
+function readBooks(){ try { return JSON.parse(localStorage.getItem(BOOKS_KEY) || '[]'); } catch { return []; } }
+function writeBooks(list){ localStorage.setItem(BOOKS_KEY, JSON.stringify(list)); }
+function readStudents(){ try { return JSON.parse(localStorage.getItem(STUDENTS_KEY) || '[]'); } catch { return []; } }
+function writeStudents(list){ localStorage.setItem(STUDENTS_KEY, JSON.stringify(list)); }
+
+function seedBooksIfEmpty(){
+  const cur = readBooks();
+  if (!cur || cur.length === 0){
+    const seed = [
+      { isbn: "978-0143127796", title: "The Alchemist", author: "Paulo Coelho", available: 4 },
+      { isbn: "978-0062315007", title: "Sapiens", author: "Yuval Noah Harari", available: 2 }
+    ];
+    writeBooks(seed);
+  }
+}
+
+// render table
+function renderBooks(){
+  seedBooksIfEmpty();
+  const books = readBooks();
+  const tbody = document.getElementById('bookTable');
+  tbody.innerHTML = '';
+  for (const b of books){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="padding:8px">${escapeHtml(b.isbn || '')}</td>
+      <td style="padding:8px">${escapeHtml(b.title || '')}</td>
+      <td style="padding:8px">${escapeHtml(b.author || '')}</td>
+      <td style="padding:8px">${String(b.available ?? '')}</td>
+      <td style="padding:8px;text-align:right">
+        <div class="row-actions">
+          <button class="action-btn action-borrow" data-isbn="${escapeHtml(b.isbn)}">Borrow</button>
+          <button class="action-btn action-edit" data-isbn="${escapeHtml(b.isbn)}">Edit</button>
+          <button class="action-btn action-delete" data-isbn="${escapeHtml(b.isbn)}">Delete</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  // attach handlers
+  document.querySelectorAll('.action-edit').forEach(btn => btn.addEventListener('click', e => openEditModal(e.target.dataset.isbn)));
+  document.querySelectorAll('.action-delete').forEach(btn => btn.addEventListener('click', e => deleteBook(e.target.dataset.isbn)));
+  document.querySelectorAll('.action-borrow').forEach(btn => btn.addEventListener('click', e => openBorrowModal(e.target.dataset.isbn)));
+}
+
+// helpers
+function escapeHtml(s){ return (s||'').toString().replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+function findBook(isbn){ return readBooks().find(b => (b.isbn||'') === isbn); }
+function findBookIndex(isbn){ return readBooks().findIndex(b => (b.isbn||'') === isbn); }
+
+// delete
+function deleteBook(isbn){
+  if (!confirm('Delete this book?')) return;
+  const books = readBooks().filter(b => (b.isbn||'') !== isbn);
+  writeBooks(books);
+  renderBooks();
+  alert('Book removed.');
+}
+
+// EDIT modal logic
+const editModal = document.getElementById('editModal');
+const e_isbn = document.getElementById('e_isbn');
+const e_title = document.getElementById('e_title');
+const e_author = document.getElementById('e_author');
+const e_available = document.getElementById('e_available');
+let currentEditIsbn = null;
+
+function openEditModal(isbn){
+  const book = findBook(isbn);
+  if (!book){ alert('Book not found'); return; }
+  currentEditIsbn = isbn;
+  e_isbn.value = book.isbn || '';
+  e_title.value = book.title || '';
+  e_author.value = book.author || '';
+  e_available.value = book.available ?? 0;
+  editModal.style.display = 'flex';
+  editModal.setAttribute('aria-hidden','false');
+}
+
+document.getElementById('e_cancel').addEventListener('click', () => {
+  editModal.style.display = 'none';
+  editModal.setAttribute('aria-hidden','true');
+});
+
+document.getElementById('e_save').addEventListener('click', () => {
+  const idx = findBookIndex(currentEditIsbn);
+  if (idx === -1){ alert('Book not found'); return; }
+  const books = readBooks();
+  books[idx].title = e_title.value.trim();
+  books[idx].author = e_author.value.trim();
+  books[idx].available = Number(e_available.value) || 0;
+  writeBooks(books);
+  editModal.style.display = 'none';
+  editModal.setAttribute('aria-hidden','true');
+  renderBooks();
+  alert('Book updated.');
+});
+
+// BORROW modal logic
+const borrowModal = document.getElementById('borrowModal');
+const b_book = document.getElementById('b_book');
+const b_student = document.getElementById('b_student');
+const b_borrowedAt = document.getElementById('b_borrowedAt');
+const b_returnedAt = document.getElementById('b_returnedAt');
+let currentBorrowIsbn = null;
+
+function populateStudentSelect(){
+  b_student.innerHTML = '';
+  const students = readStudents();
+  if (!students || students.length === 0){
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'No students available - create student first';
+    b_student.appendChild(opt);
+    return;
+  }
+  const defaultOpt = document.createElement('option');
+  defaultOpt.value = '';
+  defaultOpt.textContent = '-- select a student --';
+  b_student.appendChild(defaultOpt);
+  for (const s of students){
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = `${s.fullname} (${s.id})`;
+    b_student.appendChild(opt);
+  }
+}
+
+function openBorrowModal(isbn){
+  const book = findBook(isbn);
+  if (!book){ alert('Book not found'); return; }
+  currentBorrowIsbn = isbn;
+  b_book.value = `${book.title} — ${book.isbn}`;
+  const today = new Date().toISOString().slice(0,10);
+  b_borrowedAt.value = today;
+  b_returnedAt.value = '';
+  populateStudentSelect();
+  borrowModal.style.display = 'flex';
+  borrowModal.setAttribute('aria-hidden','false');
+}
+
+document.getElementById('b_cancel').addEventListener('click', () => {
+  borrowModal.style.display = 'none';
+  borrowModal.setAttribute('aria-hidden','true');
+});
+
+document.getElementById('b_save').addEventListener('click', () => {
+  const studentId = b_student.value;
+  const borrowedAt = b_borrowedAt.value || new Date().toISOString().slice(0,10);
+  const returnedAt = b_returnedAt.value || null;
+
+  if (!studentId) { alert('Please select a student'); return; }
+
+  // find book and student
+  const books = readBooks();
+  const bookIndex = books.findIndex(b => b.isbn === currentBorrowIsbn);
+  if (bookIndex === -1){ alert('Book not found'); return; }
+
+  if ((books[bookIndex].available ?? 0) <= 0) {
+    alert('No copies available to borrow.');
+    return;
+  }
+
+  // decrement book available
+  books[bookIndex].available = (Number(books[bookIndex].available) || 0) - 1;
+  writeBooks(books);
+
+  // add borrow record to student
+  const students = readStudents();
+  const sIndex = students.findIndex(s => s.id === studentId);
+  if (sIndex === -1) {
+    alert('Student not found.');
+    return;
+  }
+
+  const borrowRecord = {
+    isbn: books[bookIndex].isbn,
+    title: books[bookIndex].title,
+    borrowedAt,
+    returnedAt // may be null
+  };
+
+  students[sIndex].borrowed = students[sIndex].borrowed || [];
+  students[sIndex].borrowed.push(borrowRecord);
+
+  writeStudents(students);
+
+  borrowModal.style.display = 'none';
+  borrowModal.setAttribute('aria-hidden','true');
+
+  renderBooks();
+  alert(`Book borrowed by ${students[sIndex].fullname}.`);
+});
+
+// logout handler
+document.getElementById('logoutBtn')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  localStorage.removeItem('library_logged_in_user');
+  window.location.href = 'home.html';
+});
+
+// initial render
+document.addEventListener('DOMContentLoaded', () => {
+  renderBooks();
+});
+</script>
+</body>
+</html>

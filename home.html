@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Home - Library System</title>
+
+  <!-- shared stylesheet (must exist) -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- small page-specific tweaks (keeps visual parity) -->
+  <style>
+    /* ensure top spacing so the card sits below the nav */
+    main.card { margin-top: 110px; }
+
+    /* single welcome box styling (keeps size responsive) */
+    .welcome-section {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 36px 40px;
+      background: rgba(255,255,255,0.92);
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.22);
+      text-align: left;
+    }
+
+    .welcome-section h1 {
+      font-family: "Georgia", serif;
+      font-size: 40px;
+      color: #3b2f2f;
+      margin: 0 0 10px;
+    }
+
+    .welcome-section p {
+      font-size: 18px;
+      font-weight: 600;
+      color: #333;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- overlay so text reads well over bookshelf -->
+  <div class="page-overlay" aria-hidden="true"></div>
+
+  <!-- REINSTATED NAV BAR (uses your existing .site-nav styles) -->
+  <nav class="site-nav" role="navigation" aria-label="Main navigation">
+    <div class="brand" aria-hidden="true">
+      <span class="mark" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b4f3a;margin-right:10px"></span>
+      Library System
+    </div>
+
+    <div class="links" role="menubar" aria-label="Primary">
+      <a href="home.html" role="menuitem">Home</a>
+      <a href="students.html" role="menuitem">Students</a>
+      <a href="books.html" role="menuitem">Books</a>
+      <a href="#" id="logoutBtn" role="menuitem">Logout</a>
+    </div>
+  </nav>
+
+  <!-- Main content uses same .card look as other pages -->
+  <main class="card" role="main" style="max-width:1000px;">
+    <section class="welcome-section" aria-labelledby="welcomeHeading">
+      <h1 id="welcomeHeading">Welcome!</h1>
+      <p id="welcomeText">This is the Library home page. Use the navigation to manage students and books.</p>
+    </section>
+  </main>
+
+  <script>
+    // session handling: show logged-in name and enforce login
+    const LOGGED_IN_KEY = 'library_logged_in_user';
+    const user = JSON.parse(localStorage.getItem(LOGGED_IN_KEY) || 'null');
+
+    if (!user) {
+      // not logged in → send to login
+      window.location.href = 'login.html';
+    } else {
+      // show name
+      const title = document.getElementById('welcomeHeading');
+      if (title) title.textContent = 'Welcome, ' + (user.fullname || user.email) + '!';
+    }
+
+    // logout button
+    document.getElementById('logoutBtn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      localStorage.removeItem(LOGGED_IN_KEY);
+      window.location.href = 'home.html';
+    });
+  </script>
+</body>
+</html>

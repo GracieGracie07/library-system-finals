@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Dashboard - Library System</title>
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+  body {
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    background: #f4f6fc;
+  }
+
+  nav {
+    background: #2b79ff;
+    padding: 14px 20px;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  nav a {
+    color: white;
+    margin-left: 18px;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  nav a:hover {
+    text-decoration: underline;
+  }
+
+  .container {
+    padding: 40px;
+    text-align: center;
+  }
+</style>
+</head>
+
+<body>
+
+<nav>
+  <div class="title">Library System</div>
+  <div class="links">
+    <a href="dashboard.html">Home</a>
+    <a href="students.html">Students</a>
+    <a href="books.html">Books</a>
+    <a href="#" id="logoutBtn">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+  <h1 id="welcomeText">Welcome!</h1>
+  <p>Select a section from the navigation bar to continue.</p>
+</div>
+
+<script src="js/dashboard.js"></script>
+
+</body>
+</html>
